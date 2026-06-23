@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c2026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Yeti Crew">
+<title>Yeti 100K — Crew Chief Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Archivo:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --ice:#dceef2; --glacier:#7fb8c4; --deep:#143038; --deeper:#0c2026;
+    --snow:#f6fbfc; --pine:#1f4a44; --alert:#c2502f; --line:#bcd4da; --ink:#15282d;
+    --rA:#1f6f63;      /* runner A — pine/teal */
+    --rA-soft:#e2f1ee;
+    --rB:#c2502f;      /* runner B — alert/clay */
+    --rB-soft:#f7e6df;
+    --ahead:#1f7a4d; --behind:#c2502f; --hold:#5a7077;
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-bot:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--deeper);}
+  body{
+    font-family:'Archivo',sans-serif;color:var(--ink);
+    background:var(--deeper);
+    padding:calc(var(--safe-top) + 0px) 0 calc(var(--safe-bot) + 90px);
+    -webkit-text-size-adjust:100%;
+  }
+  .app{max-width:760px;margin:0 auto;background:var(--snow);min-height:100vh;}
+
+  /* ---------- MASTHEAD ---------- */
+  .masthead{
+    background:var(--deep);color:var(--snow);
+    padding:14px 16px 12px;position:sticky;top:0;z-index:30;
+    box-shadow:0 2px 10px rgba(0,0,0,.3);
+  }
+  .mast-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .eyebrow{font-family:'Oswald';text-transform:uppercase;letter-spacing:.28em;font-size:9px;color:var(--glacier);font-weight:600;}
+  h1{font-family:'Oswald';font-weight:700;text-transform:uppercase;font-size:23px;line-height:.95;margin-top:2px;}
+  h1 .yeti{color:var(--alert);}
+  .gear{background:none;border:1px solid var(--glacier);color:var(--glacier);border-radius:8px;
+    width:38px;height:38px;font-size:18px;flex:0 0 auto;cursor:pointer;}
+  .clock{font-family:'Roboto Mono';font-size:11px;color:var(--glacier);margin-top:6px;letter-spacing:.04em;}
+  .clock b{color:var(--snow);font-weight:700;}
+
+  /* ---------- SUMMARY CARDS ---------- */
+  .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 14px 4px;}
+  .rcard{border-radius:14px;padding:12px 13px;position:relative;overflow:hidden;border:1.5px solid;}
+  .rcard.a{background:var(--rA-soft);border-color:var(--rA);}
+  .rcard.b{background:var(--rB-soft);border-color:var(--rB);}
+  .rcard .rname{font-family:'Oswald';text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer;}
+  .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto;}
+  .a .dot{background:var(--rA);} .b .dot{background:var(--rB);}
+  .rcard .proj{font-family:'Roboto Mono';font-weight:700;font-size:27px;line-height:1;margin-top:7px;}
+  .a .proj{color:var(--rA);} .b .proj{color:var(--rB);}
+  .rcard .projlbl{font-family:'Oswald';text-transform:uppercase;letter-spacing:.14em;font-size:8px;color:var(--hold);font-weight:600;margin-top:3px;}
+  .delta{font-family:'Roboto Mono';font-size:12px;font-weight:700;margin-top:6px;display:inline-block;padding:2px 7px;border-radius:6px;}
+  .delta.ahead{background:rgba(31,122,77,.14);color:var(--ahead);}
+  .delta.behind{background:rgba(194,80,47,.14);color:var(--behind);}
+  .delta.hold{background:rgba(90,112,119,.14);color:var(--hold);}
+  .rcard .pace{font-family:'Roboto Mono';font-size:10.5px;color:var(--hold);margin-top:6px;}
+  .dnfflag{position:absolute;top:8px;right:8px;font-family:'Oswald';font-size:8px;letter-spacing:.1em;background:var(--hold);color:#fff;padding:2px 6px;border-radius:4px;text-transform:uppercase;}
+
+  /* GAP strip */
+  .gapstrip{margin:4px 14px 0;background:var(--deep);color:var(--snow);border-radius:12px;
+    padding:9px 13px;display:flex;align-items:center;justify-content:space-between;}
+  .gapstrip .lbl{font-family:'Oswald';text-transform:uppercase;letter-spacing:.16em;font-size:9px;color:var(--glacier);font-weight:600;}
+  .gapstrip .val{font-family:'Roboto Mono';font-weight:700;font-size:16px;}
+  .gapstrip .who{font-family:'Oswald';text-transform:uppercase;font-size:10px;letter-spacing:.06em;}
+
+  /* ---------- PROFILE ---------- */
+  .profile-wrap{margin:14px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px 4px;}
+  .ptitle{font-family:'Oswald';text-transform:uppercase;letter-spacing:.16em;font-size:9px;color:var(--glacier);font-weight:600;margin:0 6px 4px;}
+  #profileSvg{display:block;width:100%;height:96px;touch-action:none;}
+
+  /* ---------- CHECKPOINT LIST ---------- */
+  .cp-head{display:flex;justify-content:space-between;align-items:baseline;padding:6px 16px 2px;}
+  .cp-head h2{font-family:'Oswald';text-transform:uppercase;letter-spacing:.1em;font-size:13px;color:var(--deep);}
+  .cp-head .now{font-family:'Oswald';font-size:9px;letter-spacing:.12em;color:var(--glacier);text-transform:uppercase;}
+  .cplist{padding:6px 12px 0;}
+  .cp{background:#fff;border:1px solid var(--line);border-radius:13px;margin-bottom:11px;overflow:hidden;}
+  .cp.next{border-color:var(--glacier);box-shadow:0 0 0 2px rgba(127,184,196,.35);}
+  .cp.done{opacity:.96;}
+  .cp-top{display:flex;align-items:center;gap:9px;padding:10px 12px 8px;background:var(--deep);}
+  .cp-num{width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:var(--glacier);
+    color:var(--deep);font-family:'Oswald';font-weight:700;font-size:11px;flex:0 0 auto;}
+  .cp.finish .cp-num{background:var(--alert);color:#fff;}
+  .cp-name{font-family:'Archivo';font-weight:800;font-size:14px;color:var(--snow);line-height:1;}
+  .cp-leg{font-family:'Oswald';text-transform:uppercase;letter-spacing:.05em;font-size:8.5px;color:var(--glacier);margin-top:2px;}
+  .cp-stats{margin-left:auto;text-align:right;font-family:'Roboto Mono';font-size:10px;color:var(--glacier);line-height:1.35;}
+  .cp-stats .mi{color:var(--snow);font-weight:700;font-size:12px;}
+  .cp-stats .gain{color:#e8916f;}
+
+  .cp-runners{display:grid;grid-template-columns:1fr 1fr;}
+  .cp-r{padding:9px 11px;border-top:1px solid var(--line);}
+  .cp-r:first-child{border-right:1px solid var(--line);}
+  .cp-r .rtag{font-family:'Oswald';text-transform:uppercase;letter-spacing:.06em;font-size:8.5px;font-weight:600;display:flex;align-items:center;gap:5px;}
+  .cp-r.a .rtag{color:var(--rA);} .cp-r.b .rtag{color:var(--rB);}
+  .cp-r .rtag .dot{width:8px;height:8px;}
+  .cp-r .ant{font-family:'Roboto Mono';font-size:9px;color:var(--hold);margin-top:5px;text-transform:uppercase;letter-spacing:.04em;}
+  .cp-r .time{font-family:'Roboto Mono';font-weight:700;font-size:18px;line-height:1;margin-top:2px;color:var(--deep);}
+  .cp-r .time.actual{color:#0a7d3f;}
+  .cp-r .sub{font-family:'Roboto Mono';font-size:10px;color:var(--hold);margin-top:3px;}
+  .cp-r .dlt{font-family:'Roboto Mono';font-weight:700;font-size:10.5px;}
+  .dlt.ahead{color:var(--ahead);} .dlt.behind{color:var(--behind);} .dlt.hold{color:var(--hold);}
+  .btnrow{display:flex;gap:6px;margin-top:8px;}
+  .logbtn{flex:1;border:none;border-radius:8px;padding:8px 4px;font-family:'Oswald';text-transform:uppercase;
+    letter-spacing:.06em;font-size:10px;font-weight:600;cursor:pointer;color:#fff;}
+  .cp-r.a .logbtn{background:var(--rA);} .cp-r.b .logbtn{background:var(--rB);}
+  .logbtn.edit{background:#fff;border:1px solid var(--line);color:var(--hold);}
+  .logbtn.clear{background:#fff;border:1px solid var(--line);color:var(--hold);flex:0 0 38px;}
+
+  /* ---------- NOTES ---------- */
+  .notes{padding:4px 14px 20px;}
+  .notes h2{font-family:'Oswald';text-transform:uppercase;letter-spacing:.1em;font-size:12px;color:var(--deep);margin:8px 2px;}
+  .note{border-left:3px solid var(--glacier);padding:4px 0 6px 11px;margin-bottom:9px;}
+  .note.warn{border-left-color:var(--alert);}
+  .note h3{font-family:'Oswald';text-transform:uppercase;letter-spacing:.08em;font-size:10px;color:var(--deep);margin-bottom:2px;}
+  .note p{font-size:12px;line-height:1.45;color:#34474c;}
+
+  /* ---------- MODAL ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(8,20,24,.62);z-index:50;display:none;align-items:flex-end;justify-content:center;}
+  .scrim.open{display:flex;}
+  .modal{background:var(--snow);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 18px calc(20px + var(--safe-bot));
+    max-height:92vh;overflow:auto;animation:slideup .18s ease;}
+  @keyframes slideup{from{transform:translateY(30px);opacity:.6;}to{transform:translateY(0);opacity:1;}}
+  .modal h2{font-family:'Oswald';text-transform:uppercase;letter-spacing:.08em;font-size:16px;color:var(--deep);margin-bottom:2px;}
+  .modal .msub{font-family:'Roboto Mono';font-size:11px;color:var(--hold);margin-bottom:14px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-family:'Oswald';text-transform:uppercase;letter-spacing:.1em;font-size:10px;color:var(--hold);font-weight:600;margin-bottom:5px;}
+  .field input{width:100%;font-family:'Roboto Mono';font-size:17px;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--deep);}
+  .field input:focus{outline:none;border-color:var(--glacier);}
+  .row2{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;}
+  .nowbtn{font-family:'Oswald';text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:600;
+    background:var(--deep);color:var(--snow);border:none;border-radius:10px;padding:11px 14px;cursor:pointer;white-space:nowrap;}
+  .modal-actions{display:flex;gap:9px;margin-top:6px;}
+  .mbtn{flex:1;font-family:'Oswald';text-transform:uppercase;letter-spacing:.06em;font-size:13px;font-weight:600;
+    padding:13px;border-radius:11px;border:none;cursor:pointer;}
+  .mbtn.primary{background:var(--pine);color:#fff;}
+  .mbtn.ghost{background:#fff;border:1px solid var(--line);color:var(--hold);}
+  .mbtn.danger{background:#fff;border:1px solid var(--alert);color:var(--alert);}
+  .hint{font-family:'Roboto Mono';font-size:10.5px;color:var(--hold);line-height:1.5;margin-top:4px;}
+  .toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);}
+  .toggle span{font-family:'Archivo';font-size:13px;font-weight:600;color:var(--deep);}
+  .sw{width:46px;height:26px;border-radius:14px;background:var(--line);position:relative;cursor:pointer;flex:0 0 auto;transition:.15s;}
+  .sw.on{background:var(--pine);}
+  .sw::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+  .sw.on::after{left:23px;}
+  .seg{display:flex;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px;}
+  .seg button{flex:1;border:none;background:#fff;padding:9px;font-family:'Oswald';text-transform:uppercase;font-size:11px;letter-spacing:.06em;color:var(--hold);cursor:pointer;}
+  .seg button.active{background:var(--deep);color:var(--snow);}
+  .slider-row{margin-bottom:14px;}
+  .slider-row .sv{font-family:'Roboto Mono';font-size:12px;color:var(--pine);font-weight:700;float:right;}
+  input[type=range]{width:100%;accent-color:var(--pine);}
+
+  footer{text-align:center;padding:14px;font-family:'Oswald';text-transform:uppercase;letter-spacing:.12em;font-size:8px;color:var(--glacier);background:var(--deeper);}
+
+  @media (min-width:640px){
+    h1{font-size:27px;}
+    .rcard .proj{font-size:32px;}
+    .cp-stats{font-size:11px;}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="masthead">
+    <div class="mast-top">
+      <div>
+        <div class="eyebrow">Crew Chief · Hyak, WA · live tracker</div>
+        <h1><span class="yeti">YETI</span> Ultra 100K</h1>
+      </div>
+      <button class="gear" id="gearBtn" title="Settings">⚙</button>
+    </div>
+    <div class="clock" id="raceClock">Start —</div>
+  </div>
+
+  <div class="summary" id="summary"></div>
+  <div class="gapstrip" id="gapStrip" style="display:none"></div>
+
+  <div class="profile-wrap">
+    <div class="ptitle">Elevation profile · runner positions live</div>
+    <svg id="profileSvg" viewBox="0 0 720 96" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="cp-head">
+    <h2>Checkpoints</h2>
+    <span class="now" id="liveNow"></span>
+  </div>
+  <div class="cplist" id="cplist"></div>
+
+  <div class="notes" id="notes"></div>
+
+  <footer>Grade-adjusted · fatigue-progressive · data saved on this device</footer>
+</div>
+
+<!-- LOG ACTUAL MODAL -->
+<div class="scrim" id="logScrim">
+  <div class="modal">
+    <h2 id="logTitle">Log Arrival</h2>
+    <div class="msub" id="logSub"></div>
+    <div class="field">
+      <label>Actual arrival (time of day)</label>
+      <div class="row2">
+        <input type="time" id="logTime" step="1">
+        <button class="nowbtn" id="logNow">Now</button>
+      </div>
+      <div class="hint" id="logHint"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn ghost" id="logCancel">Cancel</button>
+      <button class="mbtn primary" id="logSave">Publish</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="scrim" id="setScrim">
+  <div class="modal">
+    <h2>Race Settings</h2>
+    <div class="msub">Tune the plan and the model. Saved automatically.</div>
+
+    <div class="field">
+      <label>Start time (time of day)</label>
+      <input type="time" id="setStart" step="1">
+    </div>
+
+    <div class="field">
+      <label id="lblA">Runner A — name</label>
+      <input type="text" id="setNameA" maxlength="18">
+    </div>
+    <div class="field">
+      <label>Runner A — goal finish (h:mm:ss)</label>
+      <input type="text" id="setGoalA" placeholder="15:00:00">
+    </div>
+    <div class="toggle"><span>Runner A — DNF / dropped</span><div class="sw" id="dnfA"></div></div>
+
+    <div class="field" style="margin-top:14px">
+      <label id="lblB">Runner B — name</label>
+      <input type="text" id="setNameB" maxlength="18">
+    </div>
+    <div class="field">
+      <label>Runner B — goal finish (h:mm:ss)</label>
+      <input type="text" id="setGoalB" placeholder="15:30:00">
+    </div>
+    <div class="toggle" style="margin-bottom:14px"><span>Runner B — DNF / dropped</span><div class="sw" id="dnfB"></div></div>
+
+    <div class="field">
+      <label>Aid-station stop (minutes)</label>
+      <input type="number" id="setAid" min="0" max="30" step="0.5">
+    </div>
+
+    <div class="slider-row">
+      <label style="font-family:'Oswald';text-transform:uppercase;letter-spacing:.1em;font-size:10px;color:var(--hold);font-weight:600;">
+        Fatigue strength <span class="sv" id="fatVal"></span></label>
+      <input type="range" id="setFat" min="0" max="40" step="1">
+      <div class="hint">How much pace decays late in the race. 0 = even effort; higher = bigger late-race slowdown.</div>
+    </div>
+
+    <div class="slider-row">
+      <label style="font-family:'Oswald';text-transform:uppercase;letter-spacing:.1em;font-size:10px;color:var(--hold);font-weight:600;">
+        Hill sensitivity <span class="sv" id="gapVal"></span></label>
+      <input type="range" id="setGap" min="50" max="150" step="5">
+      <div class="hint">Scales the grade-adjustment. 100% = standard cost model; lower if your runner climbs strong.</div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:4px">
+      <button class="mbtn danger" id="setReset">Reset all</button>
+      <button class="mbtn primary" id="setDone">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============== COURSE DATA (parsed from uP-2026_YETI_100K_WA-Hyak.gpx) ============== */
+const COURSE = {"total_mi":61.29,"total_gain_ft":3092,"checkpoints":[{"name":"Garcia","cum_mi":13.31,"leg_mi":13.31,"gain_ft":877,"loss_ft":1796,"gap_mi":13.263,"ele_ft":1631,"leg_note":"Tunnel descent · drop bags"},{"name":"Hyak","cum_mi":26.78,"leg_mi":13.47,"gain_ft":1802,"loss_ft":882,"gap_mi":15.075,"ele_ft":2550,"leg_note":"Big climb back · drop bags"},{"name":"Stampede","cum_mi":34.3,"leg_mi":7.52,"gain_ft":60,"loss_ft":98,"gap_mi":7.485,"ele_ft":2513,"leg_note":"Flat & fast begins"},{"name":"Stampede Turn","cum_mi":37.4,"leg_mi":3.11,"gain_ft":89,"loss_ft":90,"gap_mi":3.118,"ele_ft":2513,"leg_note":"Out-and-back loop"},{"name":"Hyak (Pacer)","cum_mi":45.1,"leg_mi":7.7,"gain_ft":104,"loss_ft":66,"gap_mi":7.745,"ele_ft":2552,"leg_note":"Pacer pickup · drop bags"},{"name":"Stampede","cum_mi":53.58,"leg_mi":8.48,"gain_ft":63,"loss_ft":98,"gap_mi":8.448,"ele_ft":2517,"leg_note":"Headlamps soon · stay sharp"},{"name":"FINISH · Hyak","cum_mi":61.29,"leg_mi":7.71,"gain_ft":96,"loss_ft":61,"gap_mi":7.748,"ele_ft":2552,"leg_note":"Buckle time"}],"profile":[[0,2550],[0.27,2591],[0.5,2832],[0.66,3031],[1.38,3158],[1.53,3243],[1.76,3209],[1.87,3112],[2.6,3015],[2.84,2512],[3.09,2526],[3.33,2483],[3.84,2451],[4.35,2366],[4.84,2352],[5.36,2315],[5.84,2261],[6.4,2205],[6.88,2142],[7.42,2109],[7.92,2075],[8.46,2032],[8.96,1984],[9.44,1974],[9.94,1928],[10.46,1892],[11,1856],[11.51,1815],[12,1736],[12.49,1699],[13.01,1647],[13.27,1630],[13.79,1663],[14.32,1723],[14.84,1770],[15.32,1804],[15.86,1862],[16.34,1904],[16.84,1938],[17.47,1977],[17.89,1996],[18.38,2043],[18.89,2089],[19.41,2126],[19.93,2170],[20.44,2215],[20.94,2271],[21.46,2333],[21.97,2366],[22.47,2401],[22.99,2461],[23.49,2518],[24,2795],[24.05,3015],[24.78,3112],[25.13,3243],[25.27,3158],[25.99,3031],[26.3,2658],[26.57,2562],[26.78,2552],[27.57,2544],[28.34,2534],[29.11,2547],[29.89,2549],[30.65,2553],[31.42,2524],[32.19,2532],[32.98,2523],[33.72,2520],[34.19,2517],[34.73,2487],[35.19,2457],[35.94,2433],[36.51,2457],[37.26,2507],[37.77,2520],[38.37,2521],[39.07,2525],[39.86,2533],[40.65,2532],[41.36,2543],[42.13,2544],[42.9,2543],[43.69,2536],[44.44,2550],[45.25,2553],[45.95,2544],[46.73,2534],[47.51,2546],[48.25,2549],[49.02,2551],[49.8,2525],[50.52,2528],[51.33,2526],[52.16,2523],[52.89,2520],[53.58,2517],[54.17,2520],[54.9,2523],[55.7,2532],[56.43,2524],[57.19,2551],[57.96,2549],[58.74,2547],[59.51,2534],[60.26,2544],[61.1,2556],[61.29,2552]],"ele_min_ft":1630,"ele_max_ft":3287};
+
+const CP = COURSE.checkpoints;
+const TOTAL_MI = COURSE.total_mi;
+
+const NOTES = [
+  {warn:true, h:"The Crux: Miles 13.3–26.8", p:"Garcia→Hyak return is +1,800 ft — the hardest leg of the day. The slow split is banked into the plan. Calories + chair ready at Hyak (mile 27)."},
+  {warn:false, h:"After Mile 27, It's a Highway", p:"Crushed limestone, max ~5% grade, basically flat. Legs should turn over even tired. Time gained here is the bank — protect it, don't burn it."},
+  {warn:false, h:"Headlamp & Pacer", p:"Pacer joins at Hyak, mile 45.1. Sunset ~9:10 PM — headlamp + backup in the mile-54 drop bag before Stampede. Reflective layer for the final dark leg."},
+  {warn:true, h:"Crew Buffer Rule", p:"Be at each aid station 30 min before projected arrival. Lay out bottles, nutrition, next-leg kit so the stop holds. Every minute saved at aid is a minute off the clock."}
+];
+
+/* ============== STATE ============== */
+const KEY = 'yeti100k_tracker_v1';
+const DEFAULT_STATE = () => ({
+  start: "07:00:00",
+  aidMin: 3,
+  fatigue: 12,      // 0..40 -> k = fatigue/100
+  gapScale: 100,    // 50..150 percent
+  racers: [
+    {id:'a', name:'Runner A', goal:'15:00:00', dnf:false, splits: CP.map(()=>null)},
+    {id:'b', name:'Runner B', goal:'15:30:00', dnf:false, splits: CP.map(()=>null)}
+  ]
+});
+let S;
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ S = JSON.parse(raw);
+      // migration safety: ensure splits length matches course
+      S.racers.forEach(r=>{ if(!r.splits||r.splits.length!==CP.length) r.splits=CP.map(()=>null); });
+      if(S.gapScale==null) S.gapScale=100;
+      if(S.fatigue==null) S.fatigue=12;
+      return;
+    }
+  }catch(e){}
+  S = DEFAULT_STATE();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ============== TIME HELPERS ============== */
+function parseClock(str){ // "h:mm:ss" or "h:mm" -> seconds
+  if(!str) return null;
+  const p = String(str).trim().split(':').map(Number);
+  if(p.some(isNaN)) return null;
+  if(p.some(n=>n<0)) return null;          // reject negative components
+  if(p.length===3) return p[0]*3600+p[1]*60+p[2];
+  if(p.length===2) return p[0]*3600+p[1]*60;
+  return null;
+}
+function todToSec(str){ // "HH:MM:SS" wall clock -> seconds since midnight
+  if(!str) return null;
+  const p=String(str).split(':').map(Number);
+  if(p.length<2||p.some(isNaN)) return null;
+  return p[0]*3600+p[1]*60+(p[2]||0);
+}
+function fmtElapsed(sec){
+  if(sec==null||isNaN(sec)||!isFinite(sec)) return '—';
+  sec=Math.round(sec);
+  const sign = sec<0?'-':''; sec=Math.abs(sec);
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  return sign+h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function fmtDelta(sec){ // signed mm:ss-ish
+  if(sec==null||isNaN(sec)||!isFinite(sec)) return '—';
+  const neg=sec<0; sec=Math.abs(Math.round(sec));
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  let body = h>0 ? (h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'))
+                 : (m+':'+String(s).padStart(2,'0'));
+  return (neg?'−':'+')+body;
+}
+function fmtTOD(elapsedSec){ // elapsed from start -> "h:mm AM/+1"
+  if(elapsedSec==null||isNaN(elapsedSec)||!isFinite(elapsedSec)) return '—';
+  const startSec = todToSec(S.start)||0;
+  let total = startSec + elapsedSec;
+  const day = Math.floor(total/86400); total = ((total%86400)+86400)%86400;
+  let h=Math.floor(total/3600), m=Math.floor((total%3600)/60);
+  const ap = h>=12?'PM':'AM'; let hh=h%12; if(hh===0) hh=12;
+  return hh+':'+String(m).padStart(2,'0')+' '+ap+(day>0?(' +'+day):'');
+}
+function fmtPace(secPerMile){
+  if(secPerMile==null||isNaN(secPerMile)||!isFinite(secPerMile)) return '—';
+  const m=Math.floor(secPerMile/60), s=Math.round(secPerMile%60);
+  return m+':'+String(s).padStart(2,'0');
+}
+
+/* ============== PACE MODEL ============== */
+// Per-leg weight = GAP-distance (scaled) * average fatigue multiplier across the leg.
+// Goal time is distributed across legs by weight, so harder/later legs get more time.
+// Realized pace from the latest published actual re-scales all downstream projections.
+function fatigueK(){ return (S.fatigue||0)/100; }      // e.g. 0.12
+const FAT_P = 1.5;                                      // progressive exponent
+function fatigueAt(frac){ return 1 + fatigueK()*Math.pow(Math.max(0,Math.min(1,frac)), FAT_P); }
+
+function legWeights(){
+  // returns {w:[per-leg weight], cum:[cumulative weight at each cp], total}
+  const w=[]; let cumMi=0;
+  for(let i=0;i<CP.length;i++){
+    const legGap = CP[i].gap_mi;
+    // scale GAP portion by hill sensitivity: blend flat leg_mi and gap_mi
+    const scale=(S.gapScale||100)/100;
+    const adjGap = CP[i].leg_mi + (legGap - CP[i].leg_mi)*scale;
+    const startFrac = cumMi/TOTAL_MI;
+    cumMi += CP[i].leg_mi;
+    const endFrac = cumMi/TOTAL_MI;
+    const fat = fatigueAt((startFrac+endFrac)/2);
+    w.push(adjGap*fat);
+  }
+  const cum=[]; let acc=0;
+  for(let i=0;i<w.length;i++){ acc+=w[i]; cum.push(acc); }
+  return {w, cum, total:acc};
+}
+
+// Project a racer -> array per checkpoint:
+// {elapsed (sec from start), actual (bool), depart (elapsed sec), delta (vs plan)}
+function projectRacer(r){
+  const {w, cum, total} = legWeights();
+  let goalSec = parseClock(r.goal);
+  if(goalSec==null || goalSec<=0) goalSec = parseClock('15:00:00');
+  const planRate = goalSec/total;            // sec per unit weight (the plan)
+  const aidSec = (S.aidMin||0)*60;
+
+  // collect indices of published actuals (in order)
+  const actualIdx=[]; for(let i=0;i<CP.length;i++) if(r.splits[i]!=null) actualIdx.push(i);
+  const lastIdx = actualIdx.length ? actualIdx[actualIdx.length-1] : -1;
+  const lastElapsed = lastIdx>=0 ? r.splits[lastIdx] : 0;
+
+  // realized flat-equiv rate from start through last actual (current pace, grade+fatigue aware).
+  // Guard against a zero/at-start actual collapsing every projection to 0.
+  let fwdRate = planRate;
+  if(lastIdx>=0 && cum[lastIdx]>0 && lastElapsed>0){ fwdRate = lastElapsed/cum[lastIdx]; }
+
+  const prevActual = i=>{ let p=-1; for(const a of actualIdx){ if(a<i) p=a; else break; } return p; };
+  const nextActual = i=>{ for(const a of actualIdx){ if(a>i) return a; } return -1; };
+
+  const out=[];
+  for(let i=0;i<CP.length;i++){
+    let elapsed, actual=false;
+    if(r.splits[i]!=null){ elapsed=r.splits[i]; actual=true; }
+    else {
+      const pv=prevActual(i), nx=nextActual(i);
+      if(pv>=0 && nx>=0){
+        // interpolate a skipped checkpoint between two bracketing actuals (by GAP weight)
+        const pe=r.splits[pv], ne=r.splits[nx], span=cum[nx]-cum[pv];
+        elapsed = span>0 ? pe + (ne-pe)*((cum[i]-cum[pv])/span) : pe;
+      } else if(pv>=0){
+        // forward projection from last actual at realized pace
+        elapsed = r.splits[pv] + fwdRate*(cum[i]-cum[pv]);
+      } else if(nx>=0){
+        // before the first actual: scale back from it
+        elapsed = cum[nx]>0 ? r.splits[nx]*(cum[i]/cum[nx]) : planRate*cum[i];
+      } else {
+        elapsed = planRate*cum[i]; // pure plan
+      }
+    }
+    const planElapsed = planRate*cum[i];
+    const depart = (i<CP.length-1) ? elapsed+aidSec : elapsed; // no depart at finish
+    out.push({ elapsed, actual, depart, delta: elapsed - planElapsed, planElapsed });
+  }
+  return {rows:out, fwdRate, planRate, lastIdx, lastElapsed, total, cum, goalSec};
+}
+
+// realized actual pace (min/mi over ground) up to last actual
+function realizedPace(r, proj){
+  if(proj.lastIdx<0) return null;
+  const mi = CP[proj.lastIdx].cum_mi;
+  return proj.lastElapsed/mi; // sec per mile
+}
+// projected current-leg pace per mile (flat-ground equivalent isn't shown; show projected finish pace)
+function projFinishPace(proj){
+  const fin = proj.rows[CP.length-1].elapsed;
+  return fin/TOTAL_MI;
+}
+
+/* ============== RENDER ============== */
+function racerColorVar(idx){ return idx===0?'--rA':'--rB'; }
+
+function render(){
+  renderClock();
+  renderSummary();
+  renderGap();
+  renderCheckpoints();
+  renderProfile();
+  renderNotes();
+}
+
+function renderClock(){
+  document.getElementById('raceClock').innerHTML =
+    'Start <b>'+fmtTOD(0)+'</b> · '+TOTAL_MI.toFixed(1)+' mi · +'+COURSE.total_gain_ft.toLocaleString()+' ft · '+CP.length+' checkpoints';
+}
+
+function renderSummary(){
+  const box=document.getElementById('summary'); box.innerHTML='';
+  S.racers.forEach((r,idx)=>{
+    const proj=projectRacer(r);
+    const finRow=proj.rows[CP.length-1];
+    const goalSec=proj.goalSec;
+    const delta=finRow.elapsed-goalSec;
+    const dcls = r.dnf?'hold':(Math.abs(delta)<60?'hold':(delta<0?'ahead':'behind'));
+    const dtxt = r.dnf?'—':(fmtDelta(delta)+' vs goal');
+    const rp=realizedPace(r,proj);
+    const cls=idx===0?'a':'b';
+    const div=document.createElement('div');
+    div.className='rcard '+cls;
+    div.innerHTML=
+      (r.dnf?'<div class="dnfflag">DNF</div>':'')+
+      '<div class="rname" data-edit="'+idx+'"><span class="dot"></span>'+escapeHtml(r.name)+'</div>'+
+      '<div class="proj">'+(r.dnf?'DNF':fmtElapsed(finRow.elapsed))+'</div>'+
+      '<div class="projlbl">'+(proj.lastIdx>=0?'projected finish':'planned finish')+'</div>'+
+      '<div class="delta '+dcls+'">'+dtxt+'</div>'+
+      '<div class="pace">'+(rp?('realized '+fmtPace(rp)+'/mi · ML '+CP[proj.lastIdx].cum_mi.toFixed(1)):'goal '+fmtPace(goalSec/TOTAL_MI)+'/mi avg')+'</div>';
+    box.appendChild(div);
+  });
+  box.querySelectorAll('[data-edit]').forEach(el=>el.addEventListener('click',openSettings));
+}
+
+function renderGap(){
+  const strip=document.getElementById('gapStrip');
+  const [a,b]=S.racers;
+  if(a.dnf||b.dnf){ strip.style.display='none'; return; }
+  const pa=projectRacer(a), pb=projectRacer(b);
+  // gap = difference at the deepest checkpoint BOTH have an actual for; else projected finish diff
+  let basisIdx=-1;
+  for(let i=0;i<CP.length;i++){ if(a.splits[i]!=null && b.splits[i]!=null) basisIdx=i; }
+  let gapSec, label, atTxt;
+  if(basisIdx>=0){
+    gapSec = a.splits[basisIdx]-b.splits[basisIdx];
+    atTxt = 'at '+CP[basisIdx].name+' (mi '+CP[basisIdx].cum_mi.toFixed(1)+')';
+  } else {
+    gapSec = pa.rows[CP.length-1].elapsed - pb.rows[CP.length-1].elapsed;
+    atTxt = 'projected finish';
+  }
+  strip.style.display='flex';
+  if(Math.abs(gapSec)<1){
+    strip.innerHTML='<span class="lbl">Gap</span><span class="who" style="color:var(--glacier)">together</span><span class="val">0:00</span>';
+  } else {
+    const leadIdx = gapSec<0?0:1; // smaller elapsed = ahead
+    const leadName = S.racers[leadIdx].name;
+    const col = leadIdx===0?'var(--rA)':'var(--rB)';
+    strip.innerHTML='<span class="lbl">Gap · '+atTxt+'</span>'+
+      '<span class="who" style="color:'+col+'">▲ '+escapeHtml(leadName)+'</span>'+
+      '<span class="val">'+fmtElapsed(Math.abs(gapSec))+'</span>';
+  }
+}
+
+function renderCheckpoints(){
+  const list=document.getElementById('cplist'); list.innerHTML='';
+  const projs=S.racers.map(projectRacer);
+  // determine "next" checkpoint = first index where neither racer has actual
+  let nextIdx=CP.length;
+  for(let i=0;i<CP.length;i++){ if(S.racers.some(r=>r.splits[i]==null)){ nextIdx=i; break; } }
+
+  CP.forEach((c,i)=>{
+    const isFinish=i===CP.length-1;
+    const allDone=S.racers.every(r=>r.splits[i]!=null);
+    const card=document.createElement('div');
+    card.className='cp'+(isFinish?' finish':'')+(i===nextIdx?' next':'')+(allDone?' done':'');
+    let runnersHtml='';
+    S.racers.forEach((r,idx)=>{
+      const row=projs[idx].rows[i];
+      const cls=idx===0?'a':'b';
+      const hasActual=r.splits[i]!=null;
+      const dcls = Math.abs(row.delta)<60?'hold':(row.delta<0?'ahead':'behind');
+      let timeBlock;
+      if(r.dnf){
+        timeBlock='<div class="time" style="color:var(--hold)">DNF</div>';
+      } else if(hasActual){
+        timeBlock='<div class="ant">actual arrival</div>'+
+          '<div class="time actual">'+fmtTOD(row.elapsed)+'</div>'+
+          '<div class="sub">elapsed '+fmtElapsed(row.elapsed)+' · <span class="dlt '+dcls+'">'+fmtDelta(row.delta)+'</span></div>';
+      } else {
+        timeBlock='<div class="ant">anticipated</div>'+
+          '<div class="time">'+fmtTOD(row.elapsed)+'</div>'+
+          '<div class="sub">elapsed '+fmtElapsed(row.elapsed)+' · <span class="dlt '+dcls+'">'+fmtDelta(row.delta)+'</span></div>';
+      }
+      let btns='';
+      if(!r.dnf){
+        if(hasActual){
+          btns='<div class="btnrow">'+
+            '<button class="logbtn edit" data-log="'+idx+','+i+'">Edit</button>'+
+            '<button class="logbtn clear" data-clear="'+idx+','+i+'">✕</button></div>';
+        } else {
+          btns='<div class="btnrow"><button class="logbtn" data-log="'+idx+','+i+'">Publish '+(isFinish?'finish':'arrival')+'</button></div>';
+        }
+      }
+      runnersHtml+='<div class="cp-r '+cls+'">'+
+        '<div class="rtag"><span class="dot"></span>'+escapeHtml(r.name)+'</div>'+
+        timeBlock+btns+'</div>';
+    });
+    card.innerHTML=
+      '<div class="cp-top">'+
+        '<div class="cp-num">'+(isFinish?'F':(i+1))+'</div>'+
+        '<div><div class="cp-name">'+escapeHtml(c.name)+'</div><div class="cp-leg">'+escapeHtml(c.leg_note||'')+'</div></div>'+
+        '<div class="cp-stats"><span class="mi">'+c.cum_mi.toFixed(1)+' mi</span><br>'+
+          'leg '+c.leg_mi.toFixed(1)+' · <span class="gain">+'+c.gain_ft.toLocaleString()+'</span></div>'+
+      '</div>'+
+      '<div class="cp-runners">'+runnersHtml+'</div>';
+    list.appendChild(card);
+  });
+  list.querySelectorAll('[data-log]').forEach(b=>b.addEventListener('click',e=>{
+    const [ri,ci]=e.target.dataset.log.split(',').map(Number); openLog(ri,ci);
+  }));
+  list.querySelectorAll('[data-clear]').forEach(b=>b.addEventListener('click',e=>{
+    const [ri,ci]=e.target.dataset.clear.split(',').map(Number); clearActual(ri,ci);
+  }));
+  document.getElementById('liveNow').textContent = nextIdx<CP.length? ('next · '+CP[nextIdx].name) : 'race complete';
+}
+
+function renderProfile(){
+  const svg=document.getElementById('profileSvg');
+  const W=720,H=96, pad=6;
+  const prof=COURSE.profile;
+  const minE=COURSE.ele_min_ft, maxE=COURSE.ele_max_ft, range=maxE-minE||1;
+  const x=mi=>pad+(mi/TOTAL_MI)*(W-2*pad);
+  const y=ft=>pad+(1-(ft-minE)/range)*(H-2*pad-10);
+  let d='M'+x(prof[0][0]).toFixed(1)+','+y(prof[0][1]).toFixed(1);
+  for(let i=1;i<prof.length;i++) d+=' L'+x(prof[i][0]).toFixed(1)+','+y(prof[i][1]).toFixed(1);
+  const area=d+' L'+x(TOTAL_MI).toFixed(1)+','+(H-pad)+' L'+x(0)+','+(H-pad)+' Z';
+
+  let cpMarks='';
+  CP.forEach((c,i)=>{
+    const cx=x(c.cum_mi);
+    cpMarks+='<line x1="'+cx.toFixed(1)+'" y1="'+pad+'" x2="'+cx.toFixed(1)+'" y2="'+(H-pad)+'" stroke="#bcd4da" stroke-width="0.8" stroke-dasharray="2,2"/>';
+    cpMarks+='<circle cx="'+cx.toFixed(1)+'" cy="'+y(c.ele_ft).toFixed(1)+'" r="2.4" fill="#143038"/>';
+  });
+
+  // runner position markers = current known mileage (last actual) or projected "now" not tracked; use last actual mileage
+  let runnerMarks='';
+  S.racers.forEach((r,idx)=>{
+    if(r.dnf) return;
+    let lastIdx=-1; for(let i=0;i<CP.length;i++) if(r.splits[i]!=null) lastIdx=i;
+    if(lastIdx<0) return;
+    const c=CP[lastIdx], cx=x(c.cum_mi), cy=y(c.ele_ft);
+    const col=idx===0?'#1f6f63':'#c2502f';
+    runnerMarks+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="5" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>'+
+      '<text x="'+cx.toFixed(1)+'" y="'+(cy-8).toFixed(1)+'" font-family="Oswald" font-size="9" font-weight="700" fill="'+col+'" text-anchor="middle">'+escapeHtml(r.name.slice(0,1).toUpperCase())+'</text>';
+  });
+
+  svg.innerHTML=
+    '<defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0%" stop-color="#7fb8c4" stop-opacity="0.5"/><stop offset="100%" stop-color="#7fb8c4" stop-opacity="0.04"/></linearGradient></defs>'+
+    '<path d="'+area+'" fill="url(#pg)" stroke="none"/>'+
+    '<path d="'+d+'" fill="none" stroke="#143038" stroke-width="1.4"/>'+
+    cpMarks+runnerMarks;
+}
+
+function renderNotes(){
+  const box=document.getElementById('notes');
+  box.innerHTML='<h2>Crew Notes</h2>'+NOTES.map(n=>
+    '<div class="note'+(n.warn?' warn':'')+'"><h3>'+(n.warn?'⚠ ':'')+escapeHtml(n.h)+'</h3><p>'+n.p+'</p></div>').join('');
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============== LOG MODAL ============== */
+let logCtx={ri:null,ci:null};
+function openLog(ri,ci){
+  logCtx={ri,ci};
+  const r=S.racers[ri], c=CP[ci];
+  document.getElementById('logTitle').textContent=(ci===CP.length-1?'Publish Finish':'Publish Arrival');
+  document.getElementById('logSub').textContent=r.name+' · '+c.name+' · mile '+c.cum_mi.toFixed(1);
+  // prefill with existing actual (as wall clock) or anticipated wall clock
+  const proj=projectRacer(r);
+  const elapsed = r.splits[ci]!=null ? r.splits[ci] : proj.rows[ci].elapsed;
+  const startSec=todToSec(S.start)||0;
+  let tod=(startSec+elapsed)%86400; if(tod<0) tod+=86400;
+  const hh=String(Math.floor(tod/3600)).padStart(2,'0');
+  const mm=String(Math.floor((tod%3600)/60)).padStart(2,'0');
+  const ss=String(Math.floor(tod%60)).padStart(2,'0');
+  document.getElementById('logTime').value=hh+':'+mm+':'+ss;
+  updateLogHint();
+  document.getElementById('logScrim').classList.add('open');
+}
+function updateLogHint(){
+  const v=document.getElementById('logTime').value;
+  const el=elapsedFromTOD(v, logCtx.ri, logCtx.ci);
+  const hint=document.getElementById('logHint');
+  if(el==null){ hint.style.color='var(--alert)'; hint.textContent='Enter a valid time.'; return; }
+  const ref=anticipatedElapsed(logCtx.ri,logCtx.ci);
+  const suspect = el>31*3600 || Math.abs(el-ref)>6*3600;  // beyond cutoff or >6h off expectation
+  hint.style.color = suspect ? 'var(--alert)' : 'var(--hold)';
+  hint.textContent = '= elapsed '+fmtElapsed(el)+' from start'+
+    (suspect?' — check the time, this is far from expected.':'. Saving recalculates every later checkpoint from this pace.');
+}
+// anticipated elapsed at ci ignoring any value currently stored there (reference for day-selection)
+function anticipatedElapsed(ri,ci){
+  const r=S.racers[ri], saved=r.splits[ci];
+  r.splits[ci]=null;
+  const e=projectRacer(r).rows[ci].elapsed;
+  r.splits[ci]=saved;
+  return e;
+}
+function elapsedFromTOD(todStr, ri, ci){
+  const tsec=todToSec(todStr); if(tsec==null) return null;
+  const startSec=todToSec(S.start)||0;
+  const base=tsec-startSec;                 // may be negative (clock < start)
+  const r=S.racers[ri];
+  // bounds from neighboring published actuals (keep splits monotonic in real time)
+  let lo=0;        for(let i=ci-1;i>=0;i--){ if(r.splits[i]!=null){ lo=r.splits[i]; break; } }
+  let hi=Infinity; for(let i=ci+1;i<CP.length;i++){ if(r.splits[i]!=null){ hi=r.splits[i]; break; } }
+  const ref=anticipatedElapsed(ri,ci);      // pick the day-offset closest to expectation
+  let best=null, bestErr=Infinity;
+  for(let k=0;k<=2;k++){
+    const v=base+86400*k;
+    if(v<lo-1 || v>hi+1) continue;
+    const err=Math.abs(v-ref);
+    if(err<bestErr){ bestErr=err; best=v; }
+  }
+  if(best==null){ best=base; while(best<lo) best+=86400; if(best>hi) best=hi; }
+  return best;
+}
+function saveLog(){
+  const v=document.getElementById('logTime').value;
+  const el=elapsedFromTOD(v, logCtx.ri, logCtx.ci);
+  if(el==null){ return; }
+  S.racers[logCtx.ri].splits[logCtx.ci]=el;
+  save(); render(); closeLog();
+}
+function clearActual(ri,ci){
+  S.racers[ri].splits[ci]=null; save(); render();
+}
+function closeLog(){ document.getElementById('logScrim').classList.remove('open'); }
+
+/* ============== SETTINGS ============== */
+function openSettings(){
+  document.getElementById('setStart').value=normTime(S.start);
+  document.getElementById('setNameA').value=S.racers[0].name;
+  document.getElementById('setGoalA').value=S.racers[0].goal;
+  document.getElementById('setNameB').value=S.racers[1].name;
+  document.getElementById('setGoalB').value=S.racers[1].goal;
+  document.getElementById('setAid').value=S.aidMin;
+  setSwitch('dnfA',S.racers[0].dnf);
+  setSwitch('dnfB',S.racers[1].dnf);
+  document.getElementById('setFat').value=S.fatigue;
+  document.getElementById('setGap').value=S.gapScale;
+  document.getElementById('fatVal').textContent=(S.fatigue/100).toFixed(2);
+  document.getElementById('gapVal').textContent=S.gapScale+'%';
+  document.getElementById('lblA').textContent=S.racers[0].name+' — name';
+  document.getElementById('lblB').textContent=S.racers[1].name+' — name';
+  document.getElementById('setScrim').classList.add('open');
+}
+function normTime(s){ const p=String(s).split(':'); return String(p[0]).padStart(2,'0')+':'+String(p[1]||'00').padStart(2,'0')+':'+String(p[2]||'00').padStart(2,'0'); }
+function applySettings(){
+  S.start=normTime(document.getElementById('setStart').value||'07:00:00');
+  S.racers[0].name=(document.getElementById('setNameA').value||'Runner A').trim();
+  S.racers[1].name=(document.getElementById('setNameB').value||'Runner B').trim();
+  const ga=document.getElementById('setGoalA').value.trim(); if(parseClock(ga)!=null) S.racers[0].goal=ga;
+  const gb=document.getElementById('setGoalB').value.trim(); if(parseClock(gb)!=null) S.racers[1].goal=gb;
+  let aid=parseFloat(document.getElementById('setAid').value); if(isNaN(aid)||aid<0) aid=0; S.aidMin=aid;
+  S.fatigue=parseInt(document.getElementById('setFat').value);
+  S.gapScale=parseInt(document.getElementById('setGap').value);
+  save(); render();
+}
+function setSwitch(id,on){ const el=document.getElementById(id); el.classList.toggle('on',!!on); }
+
+/* ============== WIRE UP ============== */
+function init(){
+  load();
+  document.getElementById('gearBtn').addEventListener('click',openSettings);
+  document.getElementById('logNow').addEventListener('click',()=>{
+    const d=new Date();
+    document.getElementById('logTime').value=
+      String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+    updateLogHint();
+  });
+  document.getElementById('logTime').addEventListener('input',updateLogHint);
+  document.getElementById('logSave').addEventListener('click',saveLog);
+  document.getElementById('logCancel').addEventListener('click',closeLog);
+  document.getElementById('logScrim').addEventListener('click',e=>{ if(e.target.id==='logScrim') closeLog(); });
+
+  // settings live updates
+  ['setStart','setNameA','setGoalA','setNameB','setGoalB','setAid'].forEach(id=>
+    document.getElementById(id).addEventListener('change',applySettings));
+  document.getElementById('setFat').addEventListener('input',()=>{ document.getElementById('fatVal').textContent=(document.getElementById('setFat').value/100).toFixed(2); applySettings(); });
+  document.getElementById('setGap').addEventListener('input',()=>{ document.getElementById('gapVal').textContent=document.getElementById('setGap').value+'%'; applySettings(); });
+  document.getElementById('dnfA').addEventListener('click',()=>{ S.racers[0].dnf=!S.racers[0].dnf; setSwitch('dnfA',S.racers[0].dnf); save(); render(); });
+  document.getElementById('dnfB').addEventListener('click',()=>{ S.racers[1].dnf=!S.racers[1].dnf; setSwitch('dnfB',S.racers[1].dnf); save(); render(); });
+  document.getElementById('setDone').addEventListener('click',()=>document.getElementById('setScrim').classList.remove('open'));
+  document.getElementById('setScrim').addEventListener('click',e=>{ if(e.target.id==='setScrim') document.getElementById('setScrim').classList.remove('open'); });
+  document.getElementById('setReset').addEventListener('click',()=>{
+    if(confirm('Reset everything — names, goals, and all published times?')){ S=DEFAULT_STATE(); save(); render(); document.getElementById('setScrim').classList.remove('open'); }
+  });
+
+  render();
+}
+// expose for tests
+window.__yeti={ get S(){return S;}, set S(v){S=v;}, projectRacer, legWeights, fatigueAt, parseClock, fmtElapsed, fmtTOD, fmtDelta, elapsedFromTOD, anticipatedElapsed, DEFAULT_STATE, save, load, render, COURSE };
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
